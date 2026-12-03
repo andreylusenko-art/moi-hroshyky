@@ -1,9 +1,9 @@
 ﻿// Service worker: дозволяє встановити сайт як застосунок і відкривати його без інтернету.
 // Стратегія "спершу мережа": завжди свіжа версія, а без мережі — збережена копія.
-const CACHE = 'mh-v12';
+const CACHE = 'mh-v21';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
-  'js/app.js', 'js/i18n.js', 'js/money.js', 'js/store.js', 'js/charts.js', 'js/animals.js', 'js/firebase-config.js',
+  'js/app.js', 'js/i18n.js', 'js/money.js', 'js/store.js', 'js/charts.js', 'js/animals.js', 'js/peak.js', 'js/firebase-config.js',
   'img/icons/icon-192.png',
   'img/dragons/ann.png', 'img/dragons/bret.png', 'img/dragons/danny.png', 'img/dragons/erek.png',
   'img/dragons/jim.png', 'img/dragons/lina.png', 'img/dragons/tom.png',

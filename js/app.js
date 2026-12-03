@@ -1,14 +1,16 @@
-// Мої грошики — головний файл застосунку
+﻿// Мої грошики — головний файл застосунку
 import { t, tn, getLang, setLang } from './i18n.js';
 import { CURRENCIES, fmt, fmtCompact, fmtDate, convert, round2, todayISO, currentRates, cachedCurrentRates, ratesOn } from './money.js';
 import { ANIMALS, animalById, stageFor, scaleFor } from './animals.js';
 import { donut, legend, lineChart, pairBars, bars, ring, GRADS, GREY } from './charts.js';
 import * as store from './store.js';
+import { peakCardHTML, mountPeak } from './peak.js';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal-root');
 
 let user = null;
+let homeAnimated = false; // головну вже анімували після заходу на неї
 let data = { piggies: [], txs: [] };
 let rates = { ...cachedCurrentRates(), offline: true };
 let flash = null;            // { piggyId, kind: 'deposit'|'withdraw' } — анімація після операції
@@ -78,10 +80,27 @@ const PIGGY_LOGO = `<svg class="logo-pig" viewBox="0 0 32 32" fill="none" aria-h
   <circle cx="22.6" cy="16.2" r="1.05" fill="#ff9ad5"/>
 </svg>`;
 
+/** Аватар і ім'я користувача у верхній панелі; клік веде в налаштування */
+function userChip() {
+  if (!user) return '';
+  const name = user.demo ? t('demo_mode') : (user.name || user.email || '');
+  const initial = (name.trim()[0] || '•').toUpperCase();
+  const ava = user.photo
+    ? `<img src="${esc(user.photo)}" alt="" referrerpolicy="no-referrer">`
+    : `<b>${esc(initial)}</b>`;
+  return `<a class="user-chip" href="#/settings" title="${esc(t('nav_settings'))}">
+    <span class="ava">${ava}</span>
+    <span class="who"><span class="nm">${esc(name)}</span>${user.email ? `<span class="em">${esc(user.email)}</span>` : ''}</span>
+  </a>`;
+}
+
 function topbar() {
   const r = rates;
   return `<header class="topbar">
-    <div class="brand">${PIGGY_LOGO}<span>${esc(t('app_name'))}</span></div>
+    <div class="top-left">
+      <div class="brand">${PIGGY_LOGO}<span>${esc(t('app_name'))}</span></div>
+      ${userChip()}
+    </div>
     <div>
       <div class="rates" title="${esc(t('rates_nbu'))}">
         <span class="rate-chip"><i>USD</i>${fmt(r.USD, null, { digits: 2 })}</span>
@@ -95,19 +114,24 @@ function topbar() {
 
 function nav(active) {
   const item = (href, key, icon) => `<a href="${href}" class="${active === key ? 'active' : ''}">${ICONS[icon]}<span>${esc(t('nav_' + key))}</span></a>`;
-  return `<nav class="bottom-nav"><div class="inner">${item('#/', 'home', 'home')}${item('#/analytics', 'analytics', 'chart')}${item('#/settings', 'settings', 'gear')}</div></nav>`;
+  return `<nav class="bottom-nav"><span class="nav-side"></span><div class="inner">${item('#/', 'home', 'home')}${item('#/analytics', 'analytics', 'chart')}${item('#/settings', 'settings', 'gear')}</div><div class="nav-side nav-extra">${credits()}</div></nav>`;
+}
+
+/** Посилання на банку Monobank для підтримки проєкту (send.monobank.ua/jar/...) */
+const MONO_JAR_URL = 'https://send.monobank.ua/jar/4ALsAQhSmY';
+
+const JAR_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8"/><path d="M9 2v3.2a4 4 0 0 1-1.2 2.8L7 8.8A4 4 0 0 0 6 11.6V19a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-7.4a4 4 0 0 0-1-2.8L16.2 8A4 4 0 0 1 15 5.2V2"/><path d="M12 12.5v5"/><path d="M14 13.5h-2.8a1.3 1.3 0 0 0 0 2.5h1.6a1.3 1.3 0 0 1 0 2.5H10"/></svg>';
+
+/** Розробник + кнопка «Підтримати проєкт» */
+function credits() {
+  return `<span class="dev"><i>${esc(t('dev_by'))}</i>${esc(t('dev_name'))}</span>
+    <a class="jar-btn" href="${MONO_JAR_URL}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" title="${esc(t('support_hint'))}">${JAR_ICON}<span>${esc(t('support_jar'))}</span></a>`;
 }
 
 // ---------------- Стартовий екран: мінімалістичний, у стилі дашборду ----------------
 const GOOGLE_ICON = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 
-/** Хвиля з градієнтом унизу картки (як «Increase your audience» у прикладі) */
-const WAVE = `<svg class="w-wave" viewBox="0 0 600 220" preserveAspectRatio="none" aria-hidden="true">
-  <defs><linearGradient id="wv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd36e"/><stop offset=".55" stop-color="#ff9a5a"/><stop offset="1" stop-color="#ff6ec4"/></linearGradient></defs>
-  <path d="M0,120 C110,20 230,10 330,90 C420,160 510,170 600,60 L600,220 L0,220 Z" fill="url(#wv)"/>
-</svg>`;
-
-/** Чорний дракончик, що сидить на хвилі */
+/** Чорний дракончик, що сидить на світлі від нижнього краю картки */
 const HERO_PET = `<div class="w-pet" aria-hidden="true"><i class="w-pet-halo"></i><img src="img/dragons/danny.png" alt=""><i class="w-pet-shadow"></i></div>`;
 
 function ratesLine() {
@@ -120,12 +144,6 @@ function renderLogin(error) {
     ? `<button class="w-btn" data-action="google">${GOOGLE_ICON}${esc(t('login_google'))}</button>
        <button class="w-ghost" data-action="demo">${esc(t('login_demo'))}</button>`
     : `<button class="w-btn" data-action="demo">${esc(t('login_demo'))} →</button>`;
-  const demoRings = [
-    [30, GRADS[0], t('w_ring_1')],
-    [80, GRADS[1], t('w_ring_2')],
-    [50, GRADS[2], t('w_ring_3')],
-  ].map(([p, g, label]) => `<div class="w-ring">${ring(p, g, { top: p + '%' })}<span>${esc(label)}</span></div>`).join('');
-
   $app.innerHTML = `<div class="welcome">
     <header class="w-top">
       <div class="w-mark">${PIGGY_LOGO}${esc(t('app_name'))}</div>
@@ -136,23 +154,17 @@ function renderLogin(error) {
     </header>
 
     <main class="w-main">
-      <section class="card w-hero-card">
+      <section class="w-hero-card glow glow-pink">
+        <i class="glow-lift" aria-hidden="true"></i>
+        <p class="w-tag">${esc(t('w_tag'))}</p>
         <h1 class="w-title">${esc(t('w_title'))}</h1>
         <p class="w-lead">${esc(t('w_lead'))}</p>
         <div class="w-actions">${actions}</div>
         ${error ? `<p class="w-error">${esc(error)}</p>` : ''}
         ${!store.firebaseEnabled ? `<p class="w-note">${esc(t('demo_note'))}</p>` : ''}
-        ${WAVE}
         ${HERO_PET}
       </section>
-      <div class="w-side">
-        <section class="card w-rings">${demoRings}</section>
-        <section class="card w-bars">
-          <div class="w-bar-row"><div class="top"><span>${esc(t('w_bar_1'))}</span><b>68%</b></div><div class="bar" style="--g:var(--g-sun)"><i style="width:68%"></i></div></div>
-          <div class="w-bar-row"><div class="top"><span>${esc(t('w_bar_2'))}</span><b>42%</b></div><div class="bar" style="--g:var(--g-teal)"><i style="width:42%"></i></div></div>
-          <div class="w-bar-row"><div class="top"><span>${esc(t('w_bar_3'))}</span><b>87%</b></div><div class="bar" style="--g:var(--g-pink)"><i style="width:87%"></i></div></div>
-        </section>
-      </div>
+      <div class="w-side">${peakCardHTML()}</div>
     </main>
 
     <footer class="w-foot">
@@ -161,6 +173,7 @@ function renderLogin(error) {
       <div class="card kpi k3"><div class="label">${esc(t('w_currencies'))}</div><div class="value">UAH · USD · EUR</div></div>
     </footer>
   </div>`;
+  mountPeak($app.querySelector('[data-peak]'));
 }
 
 function langSeg() {
@@ -194,10 +207,10 @@ function renderHome() {
 
   return `${topbar()}
   <section class="kpis kpis-tint">
-    <div class="card kpi k1"><div class="label">${esc(t('total_uah'))}</div><div class="value num">${fmt(totalUAH, 'UAH', { digits: 0 })}</div><div class="sub">${esc(tn('piggies', ps.length))}</div></div>
-    <div class="card kpi k2"><div class="label">${esc(t('total_usd'))}</div><div class="value num">${fmt(convert(totalUAH, 'UAH', 'USD', rates), 'USD', { digits: 0 })}</div><div class="sub">≈ ${fmt(convert(totalUAH, 'UAH', 'EUR', rates), 'EUR', { digits: 0 })}</div></div>
-    <div class="card kpi k3"><div class="label">${esc(t('total_goal'))}</div><div class="value num">${fmt(goalUAH, 'UAH', { digits: 0 })}</div><div class="sub">≈ ${fmt(convert(goalUAH, 'UAH', 'USD', rates), 'USD', { digits: 0 })}</div></div>
-    <div class="card kpi k4"><div class="label">${esc(t('total_progress'))}</div><div class="value num">${Math.floor(totalPct)}%</div>
+    <div class="card kpi k1"><div class="label">${esc(t('total_uah'))}</div><div class="value num" data-count="${totalUAH}" data-kind="UAH">${fmt(totalUAH, 'UAH', { digits: 0 })}</div><div class="sub">${esc(tn('piggies', ps.length))}</div></div>
+    <div class="card kpi k2"><div class="label">${esc(t('total_usd'))}</div><div class="value num" data-count="${convert(totalUAH, 'UAH', 'USD', rates)}" data-kind="USD">${fmt(convert(totalUAH, 'UAH', 'USD', rates), 'USD', { digits: 0 })}</div><div class="sub">≈ ${fmt(convert(totalUAH, 'UAH', 'EUR', rates), 'EUR', { digits: 0 })}</div></div>
+    <div class="card kpi k3"><div class="label">${esc(t('total_goal'))}</div><div class="value num" data-count="${goalUAH}" data-kind="UAH">${fmt(goalUAH, 'UAH', { digits: 0 })}</div><div class="sub">≈ ${fmt(convert(goalUAH, 'UAH', 'USD', rates), 'USD', { digits: 0 })}</div></div>
+    <div class="card kpi k4"><div class="label">${esc(t('total_progress'))}</div><div class="value num" data-count="${totalPct}" data-kind="pct">${Math.floor(totalPct)}%</div>
       <div class="sub">${esc(t('left_to_goal', { left: fmt(Math.max(0, goalUAH - totalUAH), 'UAH', { digits: 0 }) }))}</div></div>
   </section>
 
@@ -425,12 +438,13 @@ function renderSettings() {
       <button class="btn btn-danger btn-block" data-action="logout">${esc(t('logout'))}</button>
       <p class="hint" style="margin:0">${esc(t('about'))}</p>
     </section>
+    <section class="card credits-card">${credits()}<p class="hint">${esc(t('support_hint'))}</p></section>
     ${nav('settings')}`;
 }
 
 // ---------------- Роутер ----------------
 function render() {
-  if (!user) { renderLogin(); return; }
+  if (!user) { homeAnimated = false; renderLogin(); return; }
   if (!loaded) { $app.innerHTML = `<div class="login"><p class="muted">${esc(t('loading'))}</p></div>`; return; }
   const h = location.hash || '#/';
   let html;
@@ -440,6 +454,52 @@ function render() {
   else html = renderHome();
   if (html) $app.innerHTML = `<main class="shell">${html}</main>`;
   flash = null;
+  // Анімація головної — лише коли на неї заходять, а не при кожному оновленні даних
+  const isHome = html && !h.startsWith('#/p/') && h !== '#/analytics' && h !== '#/settings';
+  if (isHome && !homeAnimated) { homeAnimated = true; animateHome(); }
+  if (!isHome) homeAnimated = false;
+}
+
+const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+
+/** Суми в плитках рахуються від нуля, а кільця копілок заповнюються до свого відсотка */
+function animateHome() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const jobs = [];
+
+  $app.querySelectorAll('.kpis [data-count]').forEach(el => {
+    const to = Number(el.dataset.count) || 0, kind = el.dataset.kind;
+    const show = v => kind === 'pct' ? `${Math.floor(v)}%` : fmt(v, kind, { digits: 0 });
+    el.textContent = show(0);
+    jobs.push({ el, delay: 350, dur: 2600, step: e => { el.textContent = show(to * e); } });
+  });
+
+  $app.querySelectorAll('.piggy-card .ring-wrap svg').forEach((svg, i) => {
+    const arc = svg.querySelector('circle[stroke-dasharray]');
+    const label = svg.querySelector('text');
+    const pct = parseInt(label?.textContent, 10) || 0;
+    const [len, C] = arc ? arc.getAttribute('stroke-dasharray').split(' ').map(Number) : [0, 0];
+    const set = e => {
+      if (arc) arc.setAttribute('stroke-dasharray', `${Math.max(0.01, len * e)} ${C}`);
+      if (label) label.textContent = `${Math.floor(pct * e)}%`;
+    };
+    set(0);
+    jobs.push({ el: svg, delay: 600 + i * 180, dur: 2400, step: set });
+  });
+
+  if (!jobs.length) return;
+  const t0 = performance.now();
+  const tick = now => {
+    let running = false;
+    for (const j of jobs) {
+      if (!j.el.isConnected) continue;
+      const k = Math.min(1, Math.max(0, (now - t0 - j.delay) / j.dur));
+      j.step(easeOutCubic(k));
+      if (k < 1) running = true;
+    }
+    if (running) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 

@@ -30,10 +30,10 @@ powershell -ExecutionPolicy Bypass -File .\serve.ps1
 6. Вставте його у файл `js/firebase-config.js` замість `null`.
 7. Для локальної перевірки: **Authentication → Settings → Authorized domains** — `localhost` там уже є.
 
-## Публікація в інтернеті (GitHub Pages)
-Сайт: **https://andreylusenko-art.github.io/moi-hroshyky/**
+## Публікація в інтернеті
+Сайт: **https://moi-hroshyky.vercel.app** (Vercel), копія — https://andreylusenko-art.github.io/moi-hroshyky/ (GitHub Pages).
 
-Він оновлюється сам після кожного `git push` у гілку `main` (за хвилину-дві). Щоб викласти зміни, у PowerShell у цій папці:
+Обидва оновлюються самі після кожного `git push` у гілку `main` (за хвилину-дві). Щоб викласти зміни, у PowerShell у цій папці:
 
 ```powershell
 git add -A; git commit -m "Оновлення"; git push
@@ -41,7 +41,7 @@ git add -A; git commit -m "Оновлення"; git push
 
 Після змін у файлах збільшуйте номер кешу `CACHE` у `sw.js` (наприклад, `mh-v12` → `mh-v13`), щоб телефони одразу підтягнули нову версію.
 
-Домен `andreylusenko-art.github.io` має бути в Firebase → Authentication → Settings → **Authorized domains**, інакше вхід через Google на сайті не спрацює.
+Домени `moi-hroshyky.vercel.app` і `andreylusenko-art.github.io` мають бути в Firebase → Authentication → Settings → **Authorized domains**, інакше вхід через Google на сайті не спрацює.
 
 ## Як додати нове звірятко
 Покладіть картинку з прозорим фоном у `img/dragons/` і допишіть рядок у `js/animals.js`. Найкраще підходять квадратні картинки, на яких звір у центрі.
