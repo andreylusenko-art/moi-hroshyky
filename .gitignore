@@ -1,0 +1,9 @@
+# Старі динозаврики з фоном — на сайті більше не використовуються
+img/animals/
+
+# Службові файли Windows / редакторів
+Thumbs.db
+desktop.ini
+.vscode/
+.firebase/
+*.log
