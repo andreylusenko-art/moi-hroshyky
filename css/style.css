@@ -354,6 +354,7 @@ button { cursor: pointer; }
     rgba(255, 110, 196, .10) 0%, rgba(120, 115, 245, .06) 25%,
     rgba(67, 231, 196, .08) 50%, rgba(255, 211, 110, .05) 75%, rgba(255, 110, 196, .10) 100%);
 }
+:root { color-scheme: only dark; }
 body { background: #0b0b0e; }
 .card, .demo-banner, .chip, .w-lang, .icon-btn, .btn-ghost, .equiv .rate-chip {
   background: var(--sheen), var(--glass);
@@ -683,3 +684,132 @@ body:has(.welcome) #glass-bg { opacity: .28; }
 }
 @media (max-width: 560px) { .w-hero-card.glow { padding-bottom: 176px; } }
 @media (prefers-reduced-motion: reduce) { .w-hero-card .glow-lift { animation: none; } }
+
+/* =====================================================================
+   Довідка: кнопка «Як користуватися» з версією + вікно
+   ===================================================================== */
+.help-btn { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px 0 10px; border-radius: 99px; cursor: pointer;
+  color: var(--text); background: rgba(255, 255, 255, .05); border: 1px solid var(--glass-line); font: inherit; transition: background .2s, border-color .2s; }
+.help-btn:hover { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .22); }
+.help-btn svg { flex: none; color: #a99cff; }
+.hb-txt { display: grid; text-align: left; line-height: 1.2; }
+.hb-txt b { font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.hb-txt i { font-style: normal; font-size: 10.5px; letter-spacing: .06em; color: var(--dim); }
+/* у нижній панелі — перед меню, в одній відцентрованій групі з розробником і банкою */
+.nav-pre { flex: none; display: flex; align-items: center; padding: 0 20px 0 0; }
+.nav-pre::after { content: ""; width: 1px; height: 30px; margin-left: 26px; background: var(--glass-line); }
+@media (max-width: 1100px) { .nav-pre { display: none; } }
+/* у налаштуваннях — на телефонах і вузьких екранах */
+.help-card { display: none; margin-top: 12px; padding: 12px; }
+.help-card .help-btn { width: 100%; height: 48px; border-radius: 14px; justify-content: flex-start; }
+@media (max-width: 1100px) { .help-card { display: block; } }
+
+.help-sheet { max-width: 600px; }
+.help { display: grid; gap: 18px; padding-top: 6px; }
+.help-head { display: flex; align-items: center; gap: 14px; }
+.help-head .logo-pig, .help-head svg:first-child { width: 46px; height: 46px; flex: none; }
+.help-head h2 { margin: 0 0 4px; font-size: 21px; font-weight: 600; }
+.ver-badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 11.5px; letter-spacing: .05em; color: #d9d4ff;
+  background: rgba(124, 108, 255, .18); border: 1px solid rgba(160, 148, 255, .35); }
+.help-sec h3 { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.help-sec p { margin: 0; line-height: 1.55; color: var(--text); }
+.help-steps { margin: 0; padding: 0; list-style: none; counter-reset: st; display: grid; gap: 10px; }
+.help-steps li { counter-increment: st; position: relative; padding-left: 38px; line-height: 1.5; color: var(--muted, #b7b4c2); font-size: 14px; }
+.help-steps li b { color: var(--text); font-weight: 600; }
+.help-steps li::before { content: counter(st); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 12.5px; font-weight: 600; color: #fff; background: linear-gradient(135deg, rgba(255, 110, 196, .7), rgba(120, 115, 245, .7)); }
+.help-vers { display: grid; gap: 10px; }
+.help-ver { padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .03); border: 1px solid var(--glass-line); }
+.help-ver.now { background: linear-gradient(135deg, rgba(255, 110, 196, .10), rgba(120, 115, 245, .12)); border-color: rgba(170, 150, 255, .35); }
+.hv-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.hv-top b { font-size: 15px; font-weight: 600; }
+.hv-cur { padding: 2px 8px; border-radius: 99px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #fff; background: rgba(255, 110, 196, .45); }
+.hv-top time { margin-left: auto; font-size: 12px; color: var(--dim); }
+.help-ver ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 13.5px; line-height: 1.45; color: var(--muted, #b7b4c2); }
+.help .actions { margin-top: 2px; }
+
+/* =====================================================================
+   Гаманець: надходження → копілки / витрати
+   ===================================================================== */
+.btn-sm { height: 36px; padding: 0 14px; font-size: 13px; border-radius: 12px; white-space: nowrap; }
+.card-h { margin: 0 0 12px; font-size: 16px; }
+.w-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.month-sw { display: flex; align-items: center; gap: 10px; }
+.month-sw b { min-width: 150px; text-align: center; font-weight: 500; }
+.month-sw .icon-btn { font-size: 20px; line-height: 1; color: var(--text); cursor: pointer; }
+.month-sw .icon-btn:disabled { opacity: .3; cursor: default; }
+
+.wallet-hero { padding: 22px; }
+.wallet-hero > *:not(.glow-lift) { position: relative; z-index: 1; }
+.wh-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.wallet-hero .label, .wallet-strip .label { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #9fc2ff; }
+.wh-big { font-size: clamp(34px, 6vw, 48px); font-weight: 300; letter-spacing: -.01em; margin: 4px 0 2px; }
+.wh-sub { font-size: 13px; color: var(--dim); }
+.wh-actions { display: flex; gap: 10px; }
+.wh-actions .btn { white-space: nowrap; }
+
+.split-bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, .06); }
+.split-bar i { display: block; height: 100%; transition: width .6s ease; }
+.split-bar .sv, .split-legend .sv { background: linear-gradient(90deg, #a78bfa, #7873f5); }
+.split-bar .sp, .split-legend .sp { background: linear-gradient(90deg, #ff9a5a, #ff6a88); }
+.split-bar .lf, .split-legend .lf { background: linear-gradient(90deg, #43e7c4, #4f9cff); }
+.split-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--dim); }
+.split-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.split-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+/* Картка гаманця на головній */
+.wallet-strip { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px 26px; margin-top: 12px; padding: 18px 22px;
+  text-decoration: none; color: inherit; border-color: rgba(79, 156, 255, .35);
+  background: linear-gradient(120deg, rgba(79, 156, 255, .16), rgba(67, 231, 196, .07) 55%, rgba(255, 255, 255, .02)); transition: border-color .2s, transform .15s; }
+.wallet-strip:hover { border-color: rgba(120, 180, 255, .6); }
+.ws-main { display: flex; align-items: center; gap: 14px; }
+.ws-ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; color: #9fc2ff; background: rgba(79, 156, 255, .16); border: 1px solid rgba(120, 180, 255, .3); }
+.ws-ic svg { width: 24px; height: 24px; }
+.wallet-strip .value { font-size: 28px; font-weight: 300; margin-top: 2px; }
+.ws-nums { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--dim); margin-bottom: 8px; }
+.ws-nums b { color: var(--text); font-weight: 500; margin-left: 4px; }
+.ws-nums b.good { color: var(--good); } .ws-nums b.bad { color: var(--bad); }
+.ws-empty { margin: 0; font-size: 13px; color: var(--dim); }
+.ws-go { font-size: 13px; color: #9fc2ff; white-space: nowrap; }
+@media (max-width: 760px) {
+  .wallet-strip { grid-template-columns: 1fr; padding: 16px; gap: 12px; }
+  .ws-go { display: none; }
+}
+
+/* Розкласти по копілках */
+.alloc-list { display: grid; gap: 8px; }
+.alloc-row { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 12px; padding: 8px 10px 8px 6px; border-radius: 14px;
+  background: rgba(255, 255, 255, .03); border: 1px solid var(--line); }
+.alloc-row.full { opacity: .75; }
+.ar-ring svg { width: 52px; height: 52px; display: block; }
+.ar-ring text:first-of-type { font-size: 26px !important; }
+.ar-info { display: grid; min-width: 0; }
+.ar-info b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ar-info span { font-size: 12.5px; color: var(--dim); }
+.ar-info span i { font-style: normal; opacity: .75; }
+.alloc-row.full .ar-info span { color: var(--good); }
+
+/* Звідки гроші */
+.src-list { display: grid; gap: 8px; }
+.src-row { position: relative; display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 12px; overflow: hidden; background: rgba(255, 255, 255, .03); font-size: 14px; }
+.src-row > span, .src-row > b { position: relative; z-index: 1; }
+.src-row b { font-weight: 500; }
+.src-row i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(67, 231, 196, .22), rgba(79, 156, 255, .10)); }
+.method-split { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: var(--dim); }
+.method-split b { color: var(--text); font-weight: 500; margin-left: 4px; }
+
+/* Історія: відкладене в копілку */
+.tx .ic.emo { font-size: 17px; background: rgba(255, 255, 255, .06); }
+.tx.save .ic { background: rgba(167, 139, 250, .14); }
+.tx.save .amt { color: #c4b5fd; }
+
+/* Вибір джерела / категорії / способу */
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.pick-grid.two { grid-template-columns: 1fr 1fr; }
+.pick-grid button { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 10px; border-radius: 12px; cursor: pointer; text-align: left;
+  font: inherit; font-size: 13px; color: var(--muted, #b7b4c2); background: rgba(255, 255, 255, .04); border: 1px solid var(--line); transition: all .15s; }
+.pick-grid button span { font-size: 17px; flex: none; }
+.pick-grid button:hover { border-color: rgba(255, 255, 255, .2); }
+.pick-grid button.on { color: #fff; border-color: rgba(255, 110, 196, .6); background: linear-gradient(135deg, rgba(255, 110, 196, .22), rgba(120, 115, 245, .22)); }
+.cur-tag { display: grid; place-items: center; padding: 0 14px; border-radius: 12px; font-size: 13px; color: var(--dim); background: rgba(255, 255, 255, .04); border: 1px solid var(--line); }
+.toggle[hidden] { display: none; }

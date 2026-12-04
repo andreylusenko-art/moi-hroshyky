@@ -12,7 +12,7 @@ let unsubs = [];        // підписки на зміни
 let backend = null;     // 'firebase' | 'demo'
 let uid = null;
 
-const state = { piggies: [], txs: [] };
+const state = { piggies: [], txs: [], wallet: [] }; // wallet — надходження й витрати гаманця
 // Помилки фонового запису в Firestore (запис іде одразу в локальний кеш, тому не чекаємо мережі)
 let onError = e => console.error(e);
 export function setErrorHandler(fn) { onError = fn; }
@@ -22,7 +22,8 @@ let listener = () => {};
 function emit() {
   state.piggies.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
   state.txs.sort((a, b) => (a.date + (a.createdAt || '')).localeCompare(b.date + (b.createdAt || '')));
-  listener({ piggies: state.piggies, txs: state.txs });
+  state.wallet.sort((a, b) => (a.date + (a.createdAt || '')).localeCompare(b.date + (b.createdAt || '')));
+  listener({ piggies: state.piggies, txs: state.txs, wallet: state.wallet });
 }
 
 function nowStamp() { return new Date().toISOString(); }
@@ -102,20 +103,26 @@ export async function start(user, onChange) {
     const data = loadDemo();
     state.piggies = data.piggies;
     state.txs = data.txs;
+    state.wallet = data.wallet;
     emit();
     return;
   }
   backend = 'firebase';
   const { db, fs } = await loadFirebase();
-  let gotP = false, gotT = false;
+  const got = { p: false, t: false, w: false };
+  const ready = () => { if (got.p && got.t && got.w) emit(); };
   unsubs.push(fs.onSnapshot(fs.collection(db, 'users', uid, 'piggies'), snap => {
     state.piggies = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    gotP = true; if (gotT) emit();
+    got.p = true; ready();
   }));
   unsubs.push(fs.onSnapshot(fs.collection(db, 'users', uid, 'transactions'), snap => {
     state.txs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    gotT = true; if (gotP) emit();
+    got.t = true; ready();
   }));
+  unsubs.push(fs.onSnapshot(fs.collection(db, 'users', uid, 'wallet'), snap => {
+    state.wallet = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    got.w = true; ready();
+  }, e => { onError(e); got.w = true; ready(); }));
 }
 
 export function stop() {
@@ -182,11 +189,34 @@ export async function deleteTx(id) {
   bg(fs.deleteDoc(fs.doc(db, 'users', uid, 'transactions', id)));
 }
 
+// ---------------- Гаманець: надходження (kind 'income') і витрати (kind 'expense'), суми в гривнях ----------------
+export async function addWallet(data) {
+  const doc = { ...data, createdAt: nowStamp() };
+  if (backend === 'demo') {
+    state.wallet.push({ id: newId(), ...doc });
+    saveDemo(); emit(); return;
+  }
+  const { db, fs } = fb;
+  bg(fs.addDoc(fs.collection(db, 'users', uid, 'wallet'), doc));
+}
+
+export async function deleteWallet(id) {
+  if (backend === 'demo') {
+    state.wallet = state.wallet.filter(x => x.id !== id);
+    saveDemo(); emit(); return;
+  }
+  const { db, fs } = fb;
+  bg(fs.deleteDoc(fs.doc(db, 'users', uid, 'wallet', id)));
+}
+
 // ---------------- Демо ----------------
 function loadDemo() {
   try {
     const d = JSON.parse(localStorage.getItem('mh_demo_data'));
-    if (d && Array.isArray(d.piggies)) return d;
+    if (d && Array.isArray(d.piggies)) {
+      if (!Array.isArray(d.wallet)) { d.wallet = seedWallet(); localStorage.setItem('mh_demo_data', JSON.stringify(d)); }
+      return d;
+    }
   } catch { /* нові дані */ }
   const seeded = seedDemo();
   localStorage.setItem('mh_demo_data', JSON.stringify(seeded));
@@ -194,7 +224,7 @@ function loadDemo() {
 }
 
 function saveDemo() {
-  localStorage.setItem('mh_demo_data', JSON.stringify({ piggies: state.piggies, txs: state.txs }));
+  localStorage.setItem('mh_demo_data', JSON.stringify({ piggies: state.piggies, txs: state.txs, wallet: state.wallet }));
 }
 
 function isoDaysAgo(n) {
@@ -239,7 +269,23 @@ function seedDemo() {
   tx('trip', 'deposit', 300, 150);
   tx('trip', 'deposit', 400, 90);
   tx('trip', 'deposit', 200, 2, 'Подарунок');
-  return { piggies, txs };
+  return { piggies, txs, wallet: seedWallet() };
+}
+
+/** Приклад гаманця: зарплата й подарунок цього місяця, кілька витрат */
+function seedWallet() {
+  const d = new Date();
+  const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const day = n => `${ym}-${String(Math.min(n, d.getDate())).padStart(2, '0')}`;
+  const w = [];
+  const add = (o, date) => w.push({ id: newId(), amountUAH: o.amount, inAmount: o.amount, inCurrency: 'UAH', note: '', ...o, date, createdAt: date + 'T09:00:0' + w.length });
+  add({ kind: 'income', amount: 32000, source: 'salary', method: 'card' }, day(1));
+  add({ kind: 'income', amount: 2000, source: 'gift', method: 'cash', note: 'Від бабусі' }, day(2));
+  add({ kind: 'expense', amount: 2350, category: 'food', method: 'card' }, day(2));
+  add({ kind: 'expense', amount: 640, category: 'transport', method: 'card' }, day(3));
+  add({ kind: 'expense', amount: 3100, category: 'home', method: 'card' }, day(3));
+  add({ kind: 'expense', amount: 480, category: 'cafe', method: 'cash' }, day(4));
+  return w;
 }
 
 export function resetDemo() {

@@ -5,13 +5,14 @@ import { ANIMALS, animalById, stageFor, scaleFor } from './animals.js';
 import { donut, legend, lineChart, pairBars, bars, ring, GRADS, GREY } from './charts.js';
 import * as store from './store.js';
 import { peakCardHTML, mountPeak } from './peak.js';
+import { helpHTML, HELP_ICON, APP_VERSION } from './help.js';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal-root');
 
 let user = null;
 let homeAnimated = false; // головну вже анімували після заходу на неї
-let data = { piggies: [], txs: [] };
+let data = { piggies: [], txs: [], wallet: [] };
 let rates = { ...cachedCurrentRates(), offline: true };
 let flash = null;            // { piggyId, kind: 'deposit'|'withdraw' } — анімація після операції
 let loaded = false;
@@ -64,6 +65,7 @@ const ICONS = {
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>',
   edit: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
   logout: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-4a2 2 0 0 0 0 4h4a1 1 0 0 0 1-1v-2"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>',
   trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
 };
 
@@ -114,7 +116,12 @@ function topbar() {
 
 function nav(active) {
   const item = (href, key, icon) => `<a href="${href}" class="${active === key ? 'active' : ''}">${ICONS[icon]}<span>${esc(t('nav_' + key))}</span></a>`;
-  return `<nav class="bottom-nav"><span class="nav-side"></span><div class="inner">${item('#/', 'home', 'home')}${item('#/analytics', 'analytics', 'chart')}${item('#/settings', 'settings', 'gear')}</div><div class="nav-side nav-extra">${credits()}</div></nav>`;
+  return `<nav class="bottom-nav"><div class="nav-pre">${helpBtn('nav-help')}</div><div class="inner">${item('#/', 'home', 'home')}${item('#/wallet', 'wallet', 'wallet')}${item('#/analytics', 'analytics', 'chart')}${item('#/settings', 'settings', 'gear')}</div><div class="nav-side nav-extra">${credits()}</div></nav>`;
+}
+
+/** Кнопка «Як користуватися» з номером версії — відкриває довідку */
+function helpBtn(cls) {
+  return `<button type="button" class="help-btn ${cls}" data-action="help" title="${esc(t('help'))}">${HELP_ICON}<span class="hb-txt"><b>${esc(t('help'))}</b><i>v${esc(APP_VERSION)}</i></span></button>`;
 }
 
 /** Посилання на банку Monobank для підтримки проєкту (send.monobank.ua/jar/...) */
@@ -213,6 +220,8 @@ function renderHome() {
     <div class="card kpi k4"><div class="label">${esc(t('total_progress'))}</div><div class="value num" data-count="${totalPct}" data-kind="pct">${Math.floor(totalPct)}%</div>
       <div class="sub">${esc(t('left_to_goal', { left: fmt(Math.max(0, goalUAH - totalUAH), 'UAH', { digits: 0 }) }))}</div></div>
   </section>
+
+  ${walletStrip()}
 
   <div class="section-title">${esc(t('my_piggies'))}</div>
   ${ps.length ? '' : `<p class="muted">${esc(t('no_piggies'))}</p>`}
@@ -420,6 +429,323 @@ function renderAnalytics() {
     ${nav('analytics')}`;
 }
 
+// ---------------- Гаманець: надходження → копілки / витрати ----------------
+// Звідки гроші
+const SOURCES = [
+  { id: 'salary', ic: '💼' }, { id: 'advance', ic: '🗓️' }, { id: 'bonus', ic: '🏆' }, { id: 'side', ic: '🛠️' },
+  { id: 'gift', ic: '🎁' }, { id: 'cashback', ic: '💳' }, { id: 'sale', ic: '🏷️' }, { id: 'in_other', ic: '✨' },
+];
+// На що витратили
+const CATEGORIES = [
+  { id: 'food', ic: '🛒' }, { id: 'cafe', ic: '🍔' }, { id: 'transport', ic: '🚌' }, { id: 'car', ic: '⛽' },
+  { id: 'home', ic: '🏠' }, { id: 'phone', ic: '📱' }, { id: 'health', ic: '💊' }, { id: 'clothes', ic: '👕' },
+  { id: 'beauty', ic: '💅' }, { id: 'fun', ic: '🎬' }, { id: 'kids', ic: '🧸' }, { id: 'pets', ic: '🐾' },
+  { id: 'edu', ic: '📚' }, { id: 'gifts', ic: '🎀' }, { id: 'subs', ic: '🔁' }, { id: 'out_other', ic: '✨' },
+];
+const METHODS = [{ id: 'card', ic: '💳' }, { id: 'cash', ic: '💵' }];
+const srcOf = id => SOURCES.find(s => s.id === id) || SOURCES[SOURCES.length - 1];
+const catOf = id => CATEGORIES.find(c => c.id === id) || CATEGORIES[CATEGORIES.length - 1];
+const methodOf = id => METHODS.find(m => m.id === id);
+const WALLET_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-4a2 2 0 0 0 0 4h4a1 1 0 0 0 1-1v-2"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>';
+
+let wm = todayISO().slice(0, 7); // місяць, який дивимося в гаманці (YYYY-MM)
+
+/** Гроші, що перейшли між гаманцем і копілками: + у гаманець, − з гаманця */
+function walletMoves() { return data.txs.filter(x => x.fromWallet || x.toWallet); }
+const uahOfTx = x => x.amountUAH ?? toUAH(x.amount, data.piggies.find(p => p.id === x.piggyId)?.currency || 'UAH');
+
+/** Підсумки гаманця: залишок за весь час і цифри за місяць ym */
+function walletSums(ym = wm) {
+  const w = data.wallet || [];
+  const inMonth = x => x.date.slice(0, 7) === ym;
+  let balance = 0;
+  const m = { in: 0, out: 0, saved: 0, back: 0 };
+  for (const x of w) {
+    const v = x.amountUAH || 0;
+    balance += x.kind === 'income' ? v : -v;
+    if (inMonth(x)) m[x.kind === 'income' ? 'in' : 'out'] += v;
+  }
+  for (const x of walletMoves()) {
+    const v = uahOfTx(x);
+    balance += x.toWallet ? v : -v;
+    if (inMonth(x)) m[x.toWallet ? 'back' : 'saved'] += v;
+  }
+  return { balance: round2(balance), ...m };
+}
+
+/** Скільки ще можна покласти в копілку, щоб не перевищити ціль (у валюті копілки) */
+function roomOf(p) { return Math.max(0, round2(p.goal - balanceOf(p.id))); }
+
+function monthLabel(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  const s = new Intl.DateTimeFormat(getLang() === 'en' ? 'en-US' : 'uk-UA', { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
+  return s.charAt(0).toUpperCase() + s.slice(1).replace(' р.', '');
+}
+function shiftMonth(ym, d) {
+  const [y, m] = ym.split('-').map(Number);
+  const x = new Date(y, m - 1 + d, 1);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** Смужка «куди пішли гроші місяця»: відкладено / витрачено / лишилося */
+function splitBar(s) {
+  const total = Math.max(s.in + s.back, s.saved + s.out, 1);
+  const left = Math.max(0, s.in + s.back - s.saved - s.out);
+  const w = v => (v / total * 100).toFixed(2) + '%';
+  return `<div class="split-bar"><i class="sv" style="width:${w(s.saved)}"></i><i class="sp" style="width:${w(s.out)}"></i><i class="lf" style="width:${w(left)}"></i></div>
+    <div class="split-legend"><span><i class="sv"></i>${esc(t('w_saved'))}</span><span><i class="sp"></i>${esc(t('w_spent'))}</span><span><i class="lf"></i>${esc(t('w_left_month'))}</span></div>`;
+}
+
+/** Картка гаманця на головній */
+function walletStrip() {
+  const s = walletSums(todayISO().slice(0, 7));
+  const empty = !(data.wallet || []).length;
+  return `<a class="card wallet-strip" href="#/wallet">
+    <div class="ws-main">
+      <span class="ws-ic">${WALLET_ICON}</span>
+      <div><div class="label">${esc(t('w_balance'))}</div><div class="value num ${s.balance < 0 ? 'bad' : ''}">${fmt(s.balance, 'UAH', { digits: 0 })}</div></div>
+    </div>
+    ${empty ? `<p class="ws-empty">${esc(t('w_empty_home'))}</p>` : `<div class="ws-month">
+      <div class="ws-nums"><span>${esc(t('w_in'))} <b class="good num">${fmt(s.in, 'UAH', { digits: 0 })}</b></span><span>${esc(t('w_saved'))} <b class="num">${fmt(s.saved, 'UAH', { digits: 0 })}</b></span><span>${esc(t('w_spent'))} <b class="bad num">${fmt(s.out, 'UAH', { digits: 0 })}</b></span></div>
+      ${splitBar(s)}</div>`}
+    <span class="ws-go">${esc(t('w_open'))} →</span>
+  </a>`;
+}
+
+function renderWallet() {
+  const s = walletSums(wm);
+  const cur = todayISO().slice(0, 7);
+  const inMonth = x => x.date.slice(0, 7) === wm;
+  const entries = (data.wallet || []).filter(inMonth);
+  const moves = walletMoves().filter(inMonth);
+
+  // Розкласти по копілках
+  const rows = data.piggies.map(p => {
+    const room = roomOf(p), pct = pctOf(p), full = room <= 0;
+    return `<div class="alloc-row ${full ? 'full' : ''}">
+      <div class="ar-ring">${ring(pct, full ? GRADS[1] : pairOf(p.id), { top: Math.floor(pct) + '%', width: 12 })}</div>
+      <div class="ar-info"><b>${esc(p.name)}</b>
+        <span>${full ? esc(t('w_full')) : esc(t('w_room', { v: fmt(room, p.currency) })) + (p.currency !== 'UAH' ? ` <i>≈ ${fmt(toUAH(room, p.currency), 'UAH', { digits: 0 })}</i>` : '')}</span></div>
+      <button class="btn ${full ? 'btn-ghost' : 'btn-primary'} btn-sm" data-action="w-alloc" data-id="${esc(p.id)}" ${full || s.balance <= 0 ? 'disabled' : ''}>${esc(full ? t('w_full_btn') : t('w_put'))}</button>
+    </div>`;
+  }).join('');
+
+  // Витрати за категоріями
+  const byCat = new Map();
+  entries.filter(x => x.kind === 'expense').forEach(x => byCat.set(x.category, (byCat.get(x.category) || 0) + x.amountUAH));
+  const catSegs = [...byCat.entries()].sort((a, b) => b[1] - a[1])
+    .map(([id, v], i) => ({ label: `${catOf(id).ic} ${t('cat_' + catOf(id).id)}`, value: v, pair: GRADS[i % GRADS.length] }));
+
+  // Звідки гроші
+  const bySrc = new Map(), byMethod = { card: 0, cash: 0 };
+  entries.filter(x => x.kind === 'income').forEach(x => {
+    bySrc.set(x.source, (bySrc.get(x.source) || 0) + x.amountUAH);
+    if (byMethod[x.method] !== undefined) byMethod[x.method] += x.amountUAH;
+  });
+  const srcRows = [...bySrc.entries()].sort((a, b) => b[1] - a[1]);
+  const srcMax = Math.max(1, ...srcRows.map(r => r[1]));
+
+  // Історія місяця: надходження, витрати, відкладене
+  const hist = [
+    ...entries.map(x => ({ ...x, _w: true })),
+    ...moves.map(x => ({ ...x, _move: true })),
+  ].sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
+  const histHTML = hist.length ? `<div class="tx-list">${hist.map(x => {
+    let ic, title, sub, amt, cls;
+    const meth = methodOf(x.method);
+    if (x._move) {
+      const p = data.piggies.find(q => q.id === x.piggyId);
+      const back = !!x.toWallet;
+      ic = back ? '↩' : '🐷'; cls = back ? 'dep' : 'save';
+      title = back ? t('w_back_from', { name: p?.name || '—' }) : t('w_to_piggy', { name: p?.name || '—' });
+      sub = fmtDate(x.date);
+      amt = `${back ? '+' : '−'}${fmt(uahOfTx(x), 'UAH')}${p && p.currency !== 'UAH' ? `<small>${fmt(x.amount, p.currency)}</small>` : ''}`;
+    } else if (x.kind === 'income') {
+      const src = srcOf(x.source);
+      ic = src.ic; cls = 'dep'; title = t('src_' + src.id);
+      sub = [fmtDate(x.date), meth ? t('m_' + meth.id) : '', x.note].filter(Boolean).join(' · ');
+      amt = `+${fmt(x.amountUAH, 'UAH')}${x.inCurrency && x.inCurrency !== 'UAH' ? `<small>${fmt(x.inAmount, x.inCurrency)}</small>` : ''}`;
+    } else {
+      const c = catOf(x.category);
+      ic = c.ic; cls = 'wd'; title = t('cat_' + c.id);
+      sub = [fmtDate(x.date), meth ? t('m_' + meth.id) : '', x.note].filter(Boolean).join(' · ');
+      amt = `−${fmt(x.amountUAH, 'UAH')}`;
+    }
+    const del = x._move ? `data-action="delete-tx" data-id="${esc(x.id)}"` : `data-action="w-del" data-id="${esc(x.id)}"`;
+    return `<div class="tx ${cls}"><div class="ic emo">${ic}</div>
+      <div><div class="t1">${esc(title)}</div><div class="t2">${esc(sub)}</div></div>
+      <div class="amt num">${amt}<button class="del" ${del}>${esc(t('delete'))}</button></div></div>`;
+  }).join('')}</div>` : `<p class="muted">${esc(t('w_no_entries'))}</p>`;
+
+  return `${topbar()}
+    <div class="w-head">
+      <div class="section-title" style="margin:4px 0 0">${esc(t('nav_wallet'))}</div>
+      <div class="month-sw">
+        <button class="icon-btn" data-action="wm" data-v="-1" aria-label="${esc(t('w_prev'))}">‹</button>
+        <b>${esc(monthLabel(wm))}</b>
+        <button class="icon-btn" data-action="wm" data-v="1" aria-label="${esc(t('w_next'))}" ${wm >= cur ? 'disabled' : ''}>›</button>
+      </div>
+    </div>
+
+    <section class="card wallet-hero glow glow-blue">
+      <div class="wh-top">
+        <div><div class="label">${esc(t('w_balance'))}</div>
+          <div class="wh-big num ${s.balance < 0 ? 'bad' : ''}">${fmt(s.balance, 'UAH')}</div>
+          <div class="wh-sub">${esc(t('w_balance_hint'))}</div></div>
+        <div class="wh-actions">
+          <button class="btn btn-primary" data-action="w-income">＋ ${esc(t('w_add_income'))}</button>
+          <button class="btn btn-ghost" data-action="w-expense">− ${esc(t('w_add_expense'))}</button>
+        </div>
+      </div>
+      ${splitBar(s)}
+    </section>
+
+    <section class="kpis kpis-tint" style="margin-top:12px">
+      <div class="card kpi k2"><div class="label">${esc(t('w_in'))}</div><div class="value num">${fmt(s.in, 'UAH', { digits: 0 })}</div><div class="sub">${esc(monthLabel(wm))}</div></div>
+      <div class="card kpi k3"><div class="label">${esc(t('w_saved'))}</div><div class="value num">${fmt(s.saved, 'UAH', { digits: 0 })}</div><div class="sub">${s.in > 0 ? esc(t('w_of_income', { p: Math.round(s.saved / s.in * 100) })) : '—'}</div></div>
+      <div class="card kpi k1"><div class="label">${esc(t('w_spent'))}</div><div class="value num">${fmt(s.out, 'UAH', { digits: 0 })}</div><div class="sub">${s.in > 0 ? esc(t('w_of_income', { p: Math.round(s.out / s.in * 100) })) : '—'}</div></div>
+      <div class="card kpi k4"><div class="label">${esc(t('w_left_month'))}</div><div class="value num">${fmt(s.in + s.back - s.saved - s.out, 'UAH', { digits: 0 })}</div><div class="sub">${esc(t('w_left_month_hint'))}</div></div>
+    </section>
+
+    <div class="detail-grid" style="margin-top:12px">
+      <div style="display:grid;gap:12px;align-content:start">
+        <section class="card"><h3 class="card-h">🐷 ${esc(t('w_alloc_title'))}</h3>
+          <p class="hint" style="margin:0 0 10px">${esc(t('w_alloc_hint', { v: fmt(Math.max(0, s.balance), 'UAH') }))}</p>
+          ${data.piggies.length ? `<div class="alloc-list">${rows}</div>` : `<p class="muted">${esc(t('no_piggies'))}</p>`}
+        </section>
+        <section class="card"><h3 class="card-h">💰 ${esc(t('w_sources_title'))}</h3>
+          ${srcRows.length ? `<div class="src-list">${srcRows.map(([id, v]) => `<div class="src-row"><span>${srcOf(id).ic} ${esc(t('src_' + srcOf(id).id))}</span><b class="num">${fmt(v, 'UAH', { digits: 0 })}</b><i style="width:${(v / srcMax * 100).toFixed(1)}%"></i></div>`).join('')}</div>
+            <div class="method-split"><span>💳 ${esc(t('m_card'))} <b class="num">${fmt(byMethod.card, 'UAH', { digits: 0 })}</b></span><span>💵 ${esc(t('m_cash'))} <b class="num">${fmt(byMethod.cash, 'UAH', { digits: 0 })}</b></span></div>`
+            : `<p class="muted">${esc(t('w_no_income'))}</p>`}
+        </section>
+      </div>
+      <div style="display:grid;gap:12px;align-content:start">
+        <section class="card chart-card"><h3>📊 ${esc(t('w_cats_title'))}</h3><div class="sub">${esc(monthLabel(wm))}</div>
+          ${catSegs.length ? `<div class="donut-wrap">${donut(catSegs, fmtCompact(s.out), 'UAH')}${legend(catSegs, v => fmt(v, 'UAH', { digits: 0 }))}</div>` : `<div class="empty-chart">${esc(t('w_no_expense'))}</div>`}
+        </section>
+        <section class="card"><h3 class="card-h">🧾 ${esc(t('history'))}</h3>${histHTML}</section>
+      </div>
+    </div>
+    ${nav('wallet')}`;
+}
+
+/** Вибір із плиток (джерело / категорія / спосіб) */
+function pickGrid(id, list, prefix, sel, cls = '') {
+  return `<div class="pick-grid ${cls}" id="${id}">${list.map(x => `<button type="button" data-v="${x.id}" class="${x.id === sel ? 'on' : ''}"><span>${x.ic}</span>${esc(t(prefix + x.id))}</button>`).join('')}</div>`;
+}
+function bindPick(sheet, id, cb) {
+  sheet.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => {
+    sheet.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b));
+    cb(b.dataset.v);
+  });
+}
+
+/** Надходження або витрата гаманця */
+function walletForm(kind) {
+  const income = kind === 'income';
+  const st = { cur: 'UAH', source: 'salary', category: 'food', method: 'card' };
+  openModal(`
+    <h2>${esc(t(income ? 'w_add_income' : 'w_add_expense'))}</h2>
+    <form novalidate>
+      <div class="field"><label for="wf-amount">${esc(t('amount'))}</label>
+        <div class="input-row"><input id="wf-amount" class="input num" inputmode="decimal" placeholder="0" autocomplete="off">
+        ${income ? `<div class="seg" id="wf-cur">${CURRENCIES.map(c => `<button type="button" data-v="${c}" class="${c === 'UAH' ? 'on' : ''}">${c}</button>`).join('')}</div>` : '<span class="cur-tag">UAH</span>'}</div></div>
+      <div class="field"><span class="lbl">${esc(t(income ? 'w_source' : 'w_category'))}</span>
+        ${income ? pickGrid('wf-src', SOURCES, 'src_', st.source) : pickGrid('wf-cat', CATEGORIES, 'cat_', st.category, 'cats')}</div>
+      <div class="field"><span class="lbl">${esc(t(income ? 'w_method_in' : 'w_method_out'))}</span>${pickGrid('wf-method', METHODS, 'm_', st.method, 'two')}</div>
+      <div class="field"><label for="wf-date">${esc(t('date'))}</label><input id="wf-date" class="input" type="date" value="${todayISO()}" max="${todayISO()}"></div>
+      <div class="field"><label for="wf-note">${esc(t('note'))}</label><input id="wf-note" class="input" maxlength="80" placeholder="${esc(t(income ? 'w_note_in_ph' : 'w_note_out_ph'))}"></div>
+      <p class="error-text" id="wf-err"></p>
+      <div class="actions"><button type="button" class="btn btn-ghost" data-action="close-modal">${esc(t('cancel'))}</button>
+        <button type="submit" class="btn btn-primary">${esc(t('save'))}</button></div>
+    </form>`, sheet => {
+    if (income) {
+      bindPick(sheet, 'wf-src', v => st.source = v);
+      sheet.querySelectorAll('#wf-cur button').forEach(b => b.onclick = () => {
+        st.cur = b.dataset.v;
+        sheet.querySelectorAll('#wf-cur button').forEach(x => x.classList.toggle('on', x === b));
+      });
+    } else bindPick(sheet, 'wf-cat', v => st.category = v);
+    bindPick(sheet, 'wf-method', v => st.method = v);
+    sheet.querySelector('form').onsubmit = async e => {
+      e.preventDefault();
+      const $err = sheet.querySelector('#wf-err');
+      const v = parseNum(sheet.querySelector('#wf-amount').value);
+      const date = sheet.querySelector('#wf-date').value || todayISO();
+      if (!(v > 0)) { $err.textContent = t('err_amount'); return; }
+      if (date > todayISO()) { $err.textContent = t('err_future'); return; }
+      const btn = sheet.querySelector('[type=submit]'); btn.disabled = true;
+      const r = st.cur === 'UAH' ? rates : ((await ratesOn(date)) || rates);
+      const amountUAH = round2(convert(v, st.cur, 'UAH', r));
+      const doc = { kind, amountUAH, inAmount: round2(v), inCurrency: st.cur, method: st.method, date, note: sheet.querySelector('#wf-note').value.trim() };
+      if (income) doc.source = st.source; else doc.category = st.category;
+      try {
+        await store.addWallet(doc);
+        wm = date.slice(0, 7);
+        closeModal();
+        toast(t(income ? 'w_toast_in' : 'w_toast_out', { v: fmt(amountUAH, 'UAH') }));
+      } catch (ex) { $err.textContent = ex.message || String(ex); btn.disabled = false; }
+    };
+  });
+}
+
+/** Відкласти з гаманця в копілку — не більше, ніж є в гаманці і ніж бракує до цілі */
+function allocForm(piggyId) {
+  const p = data.piggies.find(x => x.id === piggyId);
+  if (!p) return;
+  const bal = walletSums().balance;
+  const room = roomOf(p);
+  const roomUAH = round2(toUAH(room, p.currency));
+  const max = Math.max(0, Math.floor(Math.min(bal, roomUAH) * 100) / 100);
+  openModal(`
+    <h2>${esc(t('w_alloc_to', { name: p.name }))}</h2>
+    <div class="info-list" style="margin-bottom:14px">
+      <div class="info-row"><span>${esc(t('w_balance'))}</span><span class="num">${fmt(bal, 'UAH')}</span></div>
+      <div class="info-row"><span>${esc(t('w_room_label'))}</span><span class="num">${fmt(room, p.currency)}${p.currency !== 'UAH' ? ` ≈ ${fmt(roomUAH, 'UAH')}` : ''}</span></div>
+    </div>
+    <form novalidate>
+      <div class="field"><label for="af-amount">${esc(t('w_alloc_amount'))}</label>
+        <div class="input-row"><input id="af-amount" class="input num" inputmode="decimal" placeholder="0" autocomplete="off">
+        <button type="button" class="btn btn-ghost btn-sm" id="af-max">${esc(t('w_max'))} · ${fmt(max, 'UAH', { digits: 0 })}</button></div></div>
+      <div class="conv-preview" id="af-prev" hidden></div>
+      <p class="error-text" id="af-err"></p>
+      <div class="actions"><button type="button" class="btn btn-ghost" data-action="close-modal">${esc(t('cancel'))}</button>
+        <button type="submit" class="btn btn-primary">${esc(t('w_put'))}</button></div>
+    </form>`, sheet => {
+    const $amt = sheet.querySelector('#af-amount'), $prev = sheet.querySelector('#af-prev'), $err = sheet.querySelector('#af-err');
+    const upd = () => {
+      const v = parseNum($amt.value);
+      if (!(v > 0)) { $prev.hidden = true; return; }
+      const inP = convert(v, 'UAH', p.currency, rates);
+      $prev.hidden = false;
+      $prev.innerHTML = [
+        t('w_after_wallet', { v: fmt(bal - v, 'UAH') }),
+        t('w_after_piggy', { v: fmt(balanceOf(p.id) + inP, p.currency), goal: fmt(p.goal, p.currency) }),
+      ].map(esc).join('<br>');
+    };
+    $amt.oninput = upd;
+    sheet.querySelector('#af-max').onclick = () => { $amt.value = String(max).replace('.', ','); upd(); };
+    sheet.querySelector('form').onsubmit = async e => {
+      e.preventDefault();
+      const v = round2(parseNum($amt.value));
+      if (!(v > 0)) { $err.textContent = t('err_amount'); return; }
+      if (v > bal + 0.005) { $err.textContent = t('w_err_wallet', { v: fmt(bal, 'UAH') }); return; }
+      if (v > roomUAH + 0.5) { $err.textContent = t('w_err_room', { v: fmt(room, p.currency) }); return; }
+      const amount = Math.min(room, round2(convert(v, 'UAH', p.currency, rates)));
+      const wasPct = pctOf(p);
+      try {
+        await store.addTx({
+          piggyId: p.id, type: 'deposit', amount, inAmount: v, inCurrency: 'UAH', amountUAH: v, fromWallet: true,
+          rates: { USD: rates.USD, EUR: rates.EUR, date: rates.date || todayISO() }, date: todayISO(), note: t('w_from_wallet'),
+        });
+        closeModal();
+        if (wasPct < 100 && pctOf(p) >= 100) { confetti(); toast(t('toast_goal')); }
+        else toast(t('w_toast_put', { v: fmt(v, 'UAH'), name: p.name }));
+      } catch (ex) { $err.textContent = ex.message || String(ex); }
+    };
+  });
+}
+
 // ---------------- Налаштування ----------------
 function renderSettings() {
   return `${topbar()}
@@ -438,6 +764,7 @@ function renderSettings() {
       <button class="btn btn-danger btn-block" data-action="logout">${esc(t('logout'))}</button>
       <p class="hint" style="margin:0">${esc(t('about'))}</p>
     </section>
+    <section class="card help-card">${helpBtn('settings-help')}</section>
     <section class="card credits-card">${credits()}<p class="hint">${esc(t('support_hint'))}</p></section>
     ${nav('settings')}`;
 }
@@ -451,11 +778,12 @@ function render() {
   if (h.startsWith('#/p/')) html = renderPiggy(decodeURIComponent(h.slice(4)));
   else if (h === '#/analytics') html = renderAnalytics();
   else if (h === '#/settings') html = renderSettings();
+  else if (h === '#/wallet') html = renderWallet();
   else html = renderHome();
   if (html) $app.innerHTML = `<main class="shell">${html}</main>`;
   flash = null;
   // Анімація головної — лише коли на неї заходять, а не при кожному оновленні даних
-  const isHome = html && !h.startsWith('#/p/') && h !== '#/analytics' && h !== '#/settings';
+  const isHome = html && !h.startsWith('#/p/') && !['#/analytics', '#/settings', '#/wallet'].includes(h);
   if (isHome && !homeAnimated) { homeAnimated = true; animateHome(); }
   if (!isHome) homeAnimated = false;
 }
@@ -587,6 +915,8 @@ function txForm(piggyId, type) {
       <div class="conv-preview" id="tf-preview" hidden></div>
       <div class="field" style="margin-top:14px"><label for="tf-date">${esc(t('date'))}</label><input id="tf-date" class="input" type="date" value="${st.date}" max="${todayISO()}"></div>
       <div class="field"><label for="tf-note">${esc(t('note'))}</label><input id="tf-note" class="input" maxlength="80" placeholder="${esc(t('note_ph'))}"></div>
+      <label class="toggle" id="tf-back" ${type === 'withdraw' ? '' : 'hidden'}><div><div class="t-title">${esc(t('w_back_toggle'))}</div><div class="t-desc">${esc(t('w_back_toggle_desc'))}</div></div>
+        <span class="switch"><input type="checkbox" id="tf-back-cb"><span></span></span></label>
       <p class="error-text" id="tf-err"></p>
       <div class="actions"><button type="button" class="btn btn-ghost" data-action="close-modal">${esc(t('cancel'))}</button>
         <button type="submit" class="btn btn-primary" id="tf-submit">${esc(t(type === 'deposit' ? 'deposit' : 'withdraw'))}</button></div>
@@ -625,6 +955,7 @@ function txForm(piggyId, type) {
       sheet.querySelectorAll('#tf-type button').forEach(x => x.classList.toggle('on', x === b));
       sheet.querySelector('#tf-title').textContent = `${t(st.type === 'deposit' ? 'tx_title_dep' : 'tx_title_wd')} · ${p.name}`;
       sheet.querySelector('#tf-submit').textContent = t(st.type === 'deposit' ? 'deposit' : 'withdraw');
+      sheet.querySelector('#tf-back').hidden = st.type !== 'withdraw';
       updatePreview();
     });
     sheet.querySelectorAll('#tf-cur button').forEach(b => b.onclick = () => {
@@ -652,6 +983,7 @@ function txForm(piggyId, type) {
           piggyId: p.id, type: st.type, amount, inAmount: round2(v), inCurrency: st.inCurrency,
           amountUAH: round2(convert(amount, p.currency, 'UAH', r)), rates: { USD: r.USD, EUR: r.EUR, date: r.date || st.date },
           date: st.date, note: sheet.querySelector('#tf-note').value.trim(),
+          ...(st.type === 'withdraw' && sheet.querySelector('#tf-back-cb').checked ? { toWallet: true } : {}),
         });
         closeModal();
         if (st.type === 'deposit') {
@@ -726,6 +1058,18 @@ document.addEventListener('click', async e => {
     case 'close-modal': case 'close-modal-bg': closeModal(); break;
     case 'an-period': an.period = el.dataset.v; an.from = ''; an.to = ''; render(); break;
     case 'export': exportData(); break;
+    case 'w-income': walletForm('income'); break;
+    case 'w-expense': walletForm('expense'); break;
+    case 'w-alloc': allocForm(el.dataset.id); break;
+    case 'w-del':
+      if (confirm(t('confirm_delete_tx'))) { await store.deleteWallet(el.dataset.id); toast(t('toast_deleted')); }
+      break;
+    case 'wm': {
+      const next = shiftMonth(wm, Number(el.dataset.v));
+      if (next <= todayISO().slice(0, 7)) { wm = next; render(); }
+      break;
+    }
+    case 'help': openModal(helpHTML(PIGGY_LOGO)); $modal.querySelector('.sheet').classList.add('help-sheet'); break;
     case 'logout': await store.signOut(); break;
   }
 });
